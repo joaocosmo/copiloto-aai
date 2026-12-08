@@ -585,12 +585,19 @@ elif aba == "Análise de Documentos":
     )
     aviso_compliance("Não suba extratos com nome completo, CPF ou número de conta do cliente.", modo_escuro)
 
+    opcoes_detalhamento = [
+        "⚡ Curto e direto (ideal para WhatsApp)",
+        "📘 Equilibrado e didático (explicação clara, sem jargões)",
+        "🔍 Detalhado e aprofundado (análise completa com contexto)",
+        "📊 Técnico / Avançado (mantém termos de mercado)",
+    ]
+
     with st.container(border=True):
         modo_comparar = st.toggle("⚖️ Comparar dois documentos (PDF x PDF)", value=False)
 
         if not modo_comparar:
             pdf_unico = st.file_uploader("Suba o arquivo PDF (lâmina, relatório ou material técnico)", type=["pdf"])
-            c1, c2 = st.columns([2, 1])
+            c1, c2, c3 = st.columns([2, 2, 1.3])
             with c1:
                 foco_sel = st.selectbox(
                     "Foco da análise",
@@ -602,6 +609,8 @@ elif aba == "Análise de Documentos":
                     else foco_sel
                 )
             with c2:
+                detalhamento = st.selectbox("Nível de detalhamento", opcoes_detalhamento, index=1, key="det_unico")
+            with c3:
                 st.write("")
                 gerar_pdf = st.button("⚡ Analisar Documento", type="primary", use_container_width=True)
         else:
@@ -611,13 +620,15 @@ elif aba == "Análise de Documentos":
             with u2:
                 pdf_b = st.file_uploader("📄 Documento B (PDF)", type=["pdf"], key="pdf_b")
 
-            c1, c2 = st.columns([2, 1])
+            c1, c2, c3 = st.columns([2, 2, 1.3])
             with c1:
                 foco_comp = st.text_input(
                     "Critério principal da comparação (opcional)",
                     placeholder="Ex: Risco, taxa de administração, liquidez e perfil ideal",
                 )
             with c2:
+                detalhamento = st.selectbox("Nível de detalhamento", opcoes_detalhamento, index=1, key="det_comp")
+            with c3:
                 st.write("")
                 gerar_pdf = st.button("⚖️ Comparar Documentos", type="primary", use_container_width=True)
 
@@ -635,18 +646,21 @@ elif aba == "Análise de Documentos":
                         prompt = f"""
                         Você é um assistente de um Assessor de Investimentos no Brasil. Estilo: {estilo}.
                         Leia o documento PDF anexo com foco em: {foco}.
-                        Regras: baseie-se EXCLUSIVAMENTE no documento enviado, nunca invente taxas ou rentabilidades.
+                        Nível de detalhamento exigido: {detalhamento}.
+                        Regras:
+                        - Baseie-se EXCLUSIVAMENTE no documento enviado, nunca invente taxas ou rentabilidades.
+                        - Adapte o tamanho, a profundidade e o vocabulário estritamente ao nível de detalhamento escolhido ({detalhamento}).
                         Retorne EXATAMENTE um JSON válido:
                         {{
-                          "resumo_cliente": "Resumo claro em 3 tópicos (Como funciona, Onde está o risco, Para quem faz sentido) pronto para o cliente.",
-                          "glossario_alertas": "Lista em tópicos explicando os termos técnicos ou pontos de atenção do PDF."
+                          "resumo_cliente": "Análise do documento adaptada ao nível de detalhamento escolhido (cobrindo como funciona, riscos e para quem faz sentido).",
+                          "glossario_alertas": "Lista em tópicos explicando os termos técnicos ou pontos de atenção encontrados no PDF."
                         }}
                         """
                         pdf_part = types.Part.from_bytes(data=pdf_unico.read(), mime_type="application/pdf")
                         dados = chamar_gemini(api_key, [prompt, pdf_part])
                         salvar_no_historico(
                             "Análise de Documentos",
-                            f"Leitura: {pdf_unico.name}",
+                            f"Leitura: {pdf_unico.name} ({detalhamento.split(' ')[1]})",
                             {
                                 "Resumo para o Cliente": dados.get("resumo_cliente", ""),
                                 "Glossário & Alertas": dados.get("glossario_alertas", ""),
@@ -656,7 +670,7 @@ elif aba == "Análise de Documentos":
                         col1, col2 = st.columns(2)
                         with col1:
                             with st.container(border=True):
-                                st.markdown("#### 💬 Resumo para o Cliente")
+                                st.markdown("#### 💬 Análise do Documento")
                                 st.code(dados.get("resumo_cliente", ""), language=None, wrap_lines=True)
                         with col2:
                             with st.container(border=True):
@@ -674,11 +688,14 @@ elif aba == "Análise de Documentos":
                         prompt = f"""
                         Você é um assistente de um Assessor de Investimentos no Brasil. Estilo: {estilo}.
                         Compare os dois documentos PDF anexos (o primeiro é o Documento A, o segundo é o Documento B) focando em: {criterio}.
-                        Regras: use APENAS dados reais dos PDFs; se algum dado não constar, escreva "Não informado no documento".
+                        Nível de detalhamento exigido: {detalhamento}.
+                        Regras:
+                        - Use APENAS dados reais dos PDFs; se algum dado não constar, escreva "Não informado no documento".
+                        - Adapte a profundidade da tabela e da explicação estritamente ao nível de detalhamento escolhido ({detalhamento}).
                         Retorne EXATAMENTE um JSON válido:
                         {{
                           "tabela_comparativa": "Tabela em Markdown comparando Documento A vs Documento B nos principais critérios.",
-                          "resumo_decisao": "Explicação simples em 2 parágrafos para o cliente mostrando em qual cenário cada opção faz mais sentido."
+                          "resumo_decisao": "Explicação adaptada ao nível de detalhamento escolhido mostrando em qual cenário cada opção faz mais sentido."
                         }}
                         """
                         part_a = types.Part.from_bytes(data=pdf_a.read(), mime_type="application/pdf")
@@ -689,7 +706,7 @@ elif aba == "Análise de Documentos":
                             f"{pdf_a.name} vs {pdf_b.name}",
                             {
                                 "Tabela Comparativa": dados.get("tabela_comparativa", ""),
-                                "Resumo para o Cliente": dados.get("resumo_decisao", ""),
+                                "Explicação": dados.get("resumo_decisao", ""),
                             },
                         )
 
