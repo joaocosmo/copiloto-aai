@@ -7,6 +7,14 @@ from google.genai import types
 # Configuração da página
 st.set_page_config(page_title="Copiloto AAI", page_icon="✨", layout="wide")
 
+
+def obter_secret_api_key():
+    try:
+        return st.secrets.get("GEMINI_API_KEY", "")
+    except Exception:
+        return ""
+
+
 # --- ESTADOS INICIAIS DA SESSÃO ---
 if "aba_ativa" not in st.session_state:
     st.session_state.aba_ativa = "Pós-Reunião & CRM"
@@ -19,7 +27,7 @@ if "estilo_escrita" not in st.session_state:
 if "assinatura_padrao" not in st.session_state:
     st.session_state.assinatura_padrao = ""
 if "api_key" not in st.session_state:
-    st.session_state.api_key = st.secrets.get("GEMINI_API_KEY", "")
+    st.session_state.api_key = obter_secret_api_key()
 
 # --- TUTORIAIS CONTEXTUAIS POR ABA ---
 TUTORIAIS = {
@@ -893,7 +901,17 @@ elif aba == "Histórico da Sessão":
     )
 
     if not st.session_state.historico:
-        st.info("Nenhum texto gerado nesta sessão ainda. Use qualquer ferramenta do menu esquerdo e ele aparecerá aqui.")
+        bg_info = "#1E293B" if modo_escuro else "#EFF6FF"
+        borda_info = "#334155" if modo_escuro else "#BFDBFE"
+        cor_info = "#E2E8F0" if modo_escuro else "#1E3A8A"
+        st.markdown(
+            f"""
+            <div style="background-color: {bg_info}; border: 1px solid {borda_info}; color: {cor_info}; padding: 14px 16px; border-radius: 10px; font-size: 14px;">
+                ℹ️ Nenhum texto gerado nesta sessão ainda. Use qualquer ferramenta do menu esquerdo e ele aparecerá aqui.
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
     else:
         if st.button("🗑️ Limpar histórico da sessão", type="secondary"):
             st.session_state.historico = []
@@ -944,18 +962,23 @@ elif aba == "Meu Perfil & Configurações":
 
         st.divider()
         st.subheader("Conexão com a IA")
-        nova_chave = st.text_input(
-            "Chave da API do Gemini",
-            value=st.session_state.api_key,
-            type="password",
-            help="Gere gratuitamente em aistudio.google.com",
-        )
+        usando_secret = bool(obter_secret_api_key())
+        if usando_secret:
+            st.markdown("✅ **IA conectada automaticamente pelo servidor.**")
+        else:
+            nova_chave = st.text_input(
+                "Chave da API do Gemini",
+                value=st.session_state.api_key,
+                type="password",
+                help="Gere gratuitamente em aistudio.google.com",
+            )
 
         if st.button("💾 Salvar Configurações", type="primary"):
             st.session_state.nome_assessor = novo_nome
             st.session_state.estilo_escrita = novo_estilo
             st.session_state.assinatura_padrao = nova_assinatura
-            st.session_state.api_key = nova_chave
+            if not usando_secret:
+                st.session_state.api_key = nova_chave
             st.success("Configurações salvas! Todas as abas já estão usando o seu perfil.")
             st.rerun()
 
