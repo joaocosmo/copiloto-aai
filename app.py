@@ -217,9 +217,10 @@ st.markdown(
     f"""
     <style>
     #MainMenu {{visibility: hidden;}}
-    footer {{visibility: hidden;}}
-    [data-testid="stToolbar"] {{visibility: hidden;}}
-    header[data-testid="stHeader"] {{background: transparent !important;}}
+footer {{visibility: hidden;}}
+[data-testid="stToolbarActions"] {{visibility: hidden;}}
+header[data-testid="stHeader"] {{background: transparent !important;}}
+[data-testid="stExpandSidebarButton"] {{visibility: visible !important; color: {text_main} !important;}}
 
     /* === ÁREA PRINCIPAL === */
     .stApp, [data-testid="stMain"] {{
